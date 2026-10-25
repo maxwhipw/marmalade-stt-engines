@@ -11,6 +11,9 @@ exported the model, not here.
 Releases v9 to v11 hold the model files of v2, v5 and v8 converted here
 to ONNX Runtime's ORT format; their other files are unchanged.
 
+Releases v1 and v14 hold models converted here. Release v13 holds
+release v4's files, rearranged here.
+
 ------------------------------------------------------------------------
 
 Parakeet Ultra, int8 ONNX (release v1)
@@ -305,3 +308,70 @@ Modified, here: the conv frontend, encoder and decoder of release v8
 Runtime's graph optimisations and changes the file format, without
 retraining or re-quantising. The three tokenizer files are release v8's,
 unchanged. The upstream changes are those listed for release v8.
+
+------------------------------------------------------------------------
+
+Canary 180M Flash, int8 ONNX, faster decoder (release v13)
+
+  canary-180m-flash-encoder.kv.int8.onnx
+  canary-180m-flash-decoder.kv.int8.onnx
+  canary-180m-flash-tokens.txt
+
+canary-180m-flash was created by NVIDIA:
+https://huggingface.co/nvidia/canary-180m-flash
+No copyright notice is supplied with the model.
+
+License: Creative Commons Attribution 4.0 International (CC BY 4.0).
+https://creativecommons.org/licenses/by/4.0/legalcode
+The full legal code is in LICENSES/CC-BY-4.0.txt.
+
+Modified, upstream: the changes listed for release v4 (above), by the
+k2-fsa / sherpa-onnx project.
+
+Modified, here: release v4's encoder and decoder were rearranged, with
+the same weights. The decoder's cross-attention key and value
+projections, which depend only on the audio, were moved unchanged to the
+end of the encoder graph, so they run once per utterance. The decoder's
+output projection was rewritten to multiply its 8-bit weights directly
+(ONNX Runtime's MatMulInteger) instead of expanding them to fp32. The
+tokens file is release v4's, unchanged. The changes involved no
+retraining or fine-tuning.
+
+Provided as-is, without warranties of any kind. See Section 5 of the
+license.
+
+------------------------------------------------------------------------
+
+Canary 1B v2, 4-bit and int8 ONNX (release v14)
+
+  canary-1b-v2-encoder.kv.q4.onnx
+  canary-1b-v2-decoder.kv.int8.onnx
+  canary-1b-v2-tokens.txt
+
+Canary 1B v2 was created by NVIDIA:
+https://huggingface.co/nvidia/canary-1b-v2 (commit d455706339a6b32e1aa40f82c713a482a0c938e2).
+No copyright notice is supplied with the model.
+
+License: Creative Commons Attribution 4.0 International (CC BY 4.0).
+https://creativecommons.org/licenses/by/4.0/legalcode
+The full legal code is in LICENSES/CC-BY-4.0.txt.
+
+Modified, here: NVIDIA's NeMo checkpoint (canary-1b-v2.nemo) was
+converted to ONNX for sherpa-onnx:
+  - Only the speech recognition model (encoder and decoder) was exported.
+    The separate timestamp model bundled in the checkpoint was dropped.
+  - The encoder's linear layers were quantized to 4 bits, in blocks of 32
+    weights, each block's scale chosen with calibration statistics from
+    200 speech recordings. Its other convolution layers stay in fp32. Its
+    relative positional table is computed at load instead of stored.
+  - The decoder was quantized to int8 with ONNX Runtime.
+  - The decoder's cross-attention key and value projections were moved
+    unchanged to the end of the encoder graph, so they run once per
+    utterance, and the decoder's output projection multiplies its 8-bit
+    weights directly.
+  - canary-1b-v2-tokens.txt is the checkpoint's tokenizer vocabulary,
+    written in sherpa-onnx's format.
+The conversion involved no retraining or fine-tuning.
+
+Provided as-is, without warranties of any kind. See Section 5 of the
+license.

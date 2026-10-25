@@ -10,6 +10,9 @@ byte-identical to the source named for it, with the same SHA-256.
 Releases `v9` to `v11` hold the model files of `v2`, `v5` and `v8`
 re-saved in ONNX Runtime's pre-optimised ORT format (`.ort`), which the
 app loads faster. Their tokenizer files are the same bytes as before.
+Release `v13` holds `v4`'s Canary 180M Flash files rearranged so they
+decode faster, and release `v14` our own conversion of NVIDIA's Canary 1B
+v2, arranged the same way.
 
 This repository has no single license. Each asset keeps its own license,
 listed below and in [NOTICE](NOTICE). License texts are in
@@ -222,6 +225,114 @@ files from its `tokenizer/` folder), unchanged.
 `v8`'s conv frontend, encoder and decoder, converted to the ORT format.
 The three tokenizer files are `v8`'s, unchanged.
 
+### v13: Canary 180M Flash, int8 ONNX, faster decoder
+
+| Asset | Bytes | SHA-256 | License | Source |
+|---|---|---|---|---|
+| `canary-180m-flash-encoder.kv.int8.onnx` | 141,187,689 | `8f01c71c1ba938227e67a960d8da221a2fd99a084a2fd0aef25c532ad99b34c5` | CC-BY-4.0 | `v4` |
+| `canary-180m-flash-decoder.kv.int8.onnx` | 65,911,312 | `7e338b6178851066a87338402556cc39722f30b13bcb8cc2b2c978c8642e9ea9` | CC-BY-4.0 | `v4` |
+| `canary-180m-flash-tokens.txt` | 53,555 | `2dae6fc7815f9640645e0c765522b278ee0cef49b482d91f6913e334628d3e77` | CC-BY-4.0 | `v4`, unchanged |
+
+`v4`'s files, rearranged so the app decodes faster, with the same weights.
+The decoder's cross-attention key and value projections depend only on the
+audio, so they now run once per utterance, at the end of the encoder,
+instead of at every output token. The decoder's output projection
+multiplies its 8-bit weights directly instead of expanding them to fp32
+first. The files need the app's sherpa-onnx patch 0011, which feeds the
+encoder's new outputs to the decoder. After download the app stores them
+as `encoder.kv.int8.onnx`, `decoder.kv.int8.onnx` and `tokens.txt`.
+
+How the files were made:
+
+1. Input, checked by SHA-256: `v4`'s encoder and decoder.
+2. Every decoder node that depends only on the encoder's outputs (the
+   8-bit quantization of the encoder states, the int8 key and value
+   projections of the decoder's 4 layers, their reshapes and the key
+   scaling, and the attention mask's bias) was moved, unchanged, to the
+   end of the encoder graph. The encoder then also outputs
+   `cross_k_<layer>`, `cross_v_<layer>` and `cross_mask`, and the decoder
+   takes those instead of the encoder states and mask. One moved `Shape`
+   node became `Shape` and `Slice`, for the encoder's older opset. With the
+   same nodes, weights and order of operations, the new pair gives the same
+   logits as `v4`'s on the same input, bit for bit, at every ONNX Runtime
+   optimisation level.
+3. The decoder's output projection, an fp32 product with its dequantized
+   8-bit table, became ONNX Runtime's `MatMulInteger` on the same 8-bit
+   table, with the activations quantized to 8 bits at each step, as the
+   decoder's other projections already are.
+4. `tokens.txt` is `v4`'s, unchanged.
+
+On our 11 test sets (English, Spanish, German and French), step 3 changed
+76 of 1,350 transcripts, and no set's word error rate changed beyond
+noise. Tools: onnx 1.22.0, onnxruntime 1.28.0, numpy. No retraining or
+fine-tuning was involved.
+
+### v14: Canary 1B v2, 4-bit and int8 ONNX
+
+| Asset | Bytes | SHA-256 | License | Source |
+|---|---|---|---|---|
+| `canary-1b-v2-encoder.kv.q4.onnx` | 529,955,468 | `5f192f972dbcfcb19f41eaf65cfc5ae4161ddc117c7170cc661ef6a631ec010d` | CC-BY-4.0 | canary-1b-v2 |
+| `canary-1b-v2-decoder.kv.int8.onnx` | 136,043,113 | `5aeae1bbbe18df605d89e0c9220f299a8f13e7df6c78e8eeed5f4540c89108d0` | CC-BY-4.0 | canary-1b-v2 |
+| `canary-1b-v2-tokens.txt` | 208,022 | `2c9efe6104fd29522ea27ce0e3aef5d37c690af4e5a4232e643e23ca403ffea3` | CC-BY-4.0 | canary-1b-v2 vocabulary |
+
+[Canary 1B v2](https://huggingface.co/nvidia/canary-1b-v2) is NVIDIA's
+attention encoder-decoder for speech recognition and translation in 25
+European languages. NVIDIA publishes it as a NeMo checkpoint. These files
+are its speech recognition model converted to the ONNX layout used by
+sherpa-onnx's offline Canary recognizer, with a 4-bit encoder and an 8-bit
+decoder, arranged as `v13`'s so the decoder runs faster. They need the
+app's sherpa-onnx patches (0008 and 0009 for the languages beyond English,
+Spanish, German and French and for NeMo's decoder positions; 0011 for the
+arrangement). After download the app stores them as `encoder.kv.q4.onnx`,
+`decoder.kv.int8.onnx` and `tokens.txt`.
+
+How the files were made:
+
+1. Input, checked by SHA-256: `nvidia/canary-1b-v2`
+   `canary-1b-v2.nemo`, revision
+   `d455706339a6b32e1aa40f82c713a482a0c938e2`, SHA-256
+   `ae5ef1bf06812a95a1594a8f5f0ee9c51f35418e5ba96939fa6b98ab00431094`.
+2. The checkpoint was loaded in NeMo 2.7.3 (PyTorch 2.11.0). The encoder
+   and the decoder were exported to fp32 ONNX, following sherpa-onnx's
+   export script for Canary 180M Flash, adapted to this model's 10 decoder
+   states. The separate timestamp model bundled in the checkpoint was not
+   exported. The encoder's metadata gives sherpa-onnx the model's settings,
+   and `prompt_prefix`, the token NeMo puts before the decoder prompt for
+   this tokenizer.
+3. Calibration statistics: the fp32 encoder was run over 200 FLEURS test
+   recordings, 8 in each of the model's 25 languages, none of them in our
+   test sets, and the mean square of each linear layer's inputs was kept.
+4. Each of the encoder's 353 linear layers (the MatMul layers and the
+   pointwise convolutions, rewritten as MatMul) was stored as ONNX
+   Runtime's symmetric 4-bit `MatMulNBits`, in blocks of 32 weights with
+   one scale each, rounded to bfloat16. Each block's scale is the one, of a
+   grid of clipping ratios and their least-squares refits, with the
+   smallest squared error weighted by the calibration statistics. The
+   activations are quantized to int8 per block at run time
+   (`accuracy_level` 4). The encoder's other convolution layers stay in
+   fp32. The stored relative positional encoding was replaced with the
+   nodes that compute it; ONNX Runtime folds it back into a constant at
+   load.
+5. The decoder was quantized with ONNX Runtime's `quantize_dynamic`
+   (onnxruntime 1.23.2, onnx 1.22.0), QUInt8 weights per tensor.
+6. The encoder and decoder were then rearranged as `v13`'s steps 2 and 3,
+   for the decoder's 8 layers. Without step 3's output projection, the
+   rearranged pair gives the same logits as the pair before it, bit for
+   bit.
+7. `tokens.txt` is written from the checkpoint's SentencePiece tokenizer
+   (16,384 pieces).
+
+In our tests (35 sets: English, Google's SVQ, FLEURS in all 25 languages
+and VoxPopuli), compared with int8 files from the same conversion (the
+encoder's MatMul layers quantized as the decoder in step 5, its
+convolution layers in fp32), the word error rate pooled over English rose
+0.10 points, over FLEURS in the other 24 languages 0.15 and over
+VoxPopuli 0.08, all within noise, and 1.8 points (20.1 % to 21.9 %) on
+SVQ's recordings with other speech in the background. Step 6's output
+projection changed 154 of 4,150 transcripts, with no pooled group beyond
+noise. Tools: onnx 1.22.0, onnxruntime 1.28.0, numpy. No retraining or
+fine-tuning was involved.
+
 ### How the ORT files were made
 
 Each `.onnx` file named above (checked by SHA-256) was converted with
@@ -243,7 +354,7 @@ with ONNX Runtime 1.28.0, the version the app uses.
 
 | Release | License | Text |
 |---|---|---|
-| v1, v2, v3, v4, v9 | Creative Commons Attribution 4.0 International (CC BY 4.0) | [LICENSES/CC-BY-4.0.txt](LICENSES/CC-BY-4.0.txt) |
+| v1, v2, v3, v4, v9, v13, v14 | Creative Commons Attribution 4.0 International (CC BY 4.0) | [LICENSES/CC-BY-4.0.txt](LICENSES/CC-BY-4.0.txt) |
 | v5, v10 | OpenMDW License Agreement, version 1.1 | [LICENSES/OpenMDW-1.1.txt](LICENSES/OpenMDW-1.1.txt) |
 | v6 | MIT License, Copyright (c) 2022 OpenAI | [LICENSES/MIT-openai-whisper.txt](LICENSES/MIT-openai-whisper.txt) |
 | v7, v8, v11 | Apache License 2.0 | [LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt) |
