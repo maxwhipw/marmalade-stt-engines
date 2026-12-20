@@ -13,6 +13,11 @@ app loads faster. Their tokenizer files are the same bytes as before.
 Release `v13` holds `v4`'s Canary 180M Flash files rearranged so they
 decode faster, and release `v14` our own conversion of NVIDIA's Canary 1B
 v2, arranged the same way.
+Release `v15` holds a 4-bit encoder for `v1`'s Parakeet Ultra, and
+release `v17` re-hosts k2-fsa's int8 export of Meta's Omnilingual ASR
+unchanged. Releases `v22` and `v23` hold our own conversions of Sber's
+GigaAM-v4 and GigaAM-Multilingual-v2, and release `v25` our int8 copy of
+the X-ASR project's streaming X-ASR-zh-en.
 
 This repository has no single license. Each asset keeps its own license,
 listed below and in [NOTICE](NOTICE). License texts are in
@@ -225,6 +230,23 @@ files from its `tokenizer/` folder), unchanged.
 `v8`'s conv frontend, encoder and decoder, converted to the ORT format.
 The three tokenizer files are `v8`'s, unchanged.
 
+### How the ORT files were made
+
+Each `.onnx` file named above (checked by SHA-256) was converted with
+ONNX Runtime 1.28.0's own tool:
+
+```
+python -m onnxruntime.tools.convert_onnx_models_to_ort <dir> --optimization_style Fixed --target_platform arm
+```
+
+The tool applies ONNX Runtime's graph optimisations for ARM CPUs and saves
+the result in ONNX Runtime's flatbuffer format. Weights are not
+retrained or re-quantised, and the custom metadata sherpa-onnx reads is
+kept. On the same audio, the app's transcripts from the `.ort` and
+`.onnx` files are identical. The tool is not byte-deterministic, so a
+new run gives files with other SHA-256 values. The files were checked
+with ONNX Runtime 1.28.0, the version the app uses.
+
 ### v13: Canary 180M Flash, int8 ONNX, faster decoder
 
 | Asset | Bytes | SHA-256 | License | Source |
@@ -333,31 +355,168 @@ projection changed 154 of 4,150 transcripts, with no pooled group beyond
 noise. Tools: onnx 1.22.0, onnxruntime 1.28.0, numpy. No retraining or
 fine-tuning was involved.
 
-### How the ORT files were made
+### v15: Parakeet Ultra, 4-bit encoder
 
-Each `.onnx` file named above (checked by SHA-256) was converted with
-ONNX Runtime 1.28.0's own tool:
+| Asset | Bytes | SHA-256 | License | Source |
+|---|---|---|---|---|
+| `parakeet-ultra-encoder.q4.onnx` | 383,757,142 | `e92dbb55a9620d8fac62e6cdea5e46e9aa142bc59fbdc28c26f2d34c15f11003` | CC-BY-4.0 | Parakeet Ultra |
 
-```
-python -m onnxruntime.tools.convert_onnx_models_to_ort <dir> --optimization_style Fixed --target_platform arm
-```
+A smaller, more accurate encoder for `v1`'s Parakeet Ultra. It is used
+with `v1`'s decoder, joiner and tokens, which are unchanged. After download
+the app stores it as `encoder.q4.onnx`.
 
-The tool applies ONNX Runtime's graph optimisations for ARM CPUs and saves
-the result in ONNX Runtime's flatbuffer format. Weights are not
-retrained or re-quantised, and the custom metadata sherpa-onnx reads is
-kept. On the same audio, the app's transcripts from the `.ort` and
-`.onnx` files are identical. The tool is not byte-deterministic, so a
-new run gives files with other SHA-256 values. The files were checked
-with ONNX Runtime 1.28.0, the version the app uses.
+How the file was made:
+
+1. Input: the fp32 encoder from `v1`'s conversion (its steps 1 to 4,
+   before quantization).
+2. Calibration statistics: the fp32 encoder was run over 200 FLEURS test
+   recordings, 8 in each of 25 languages, none of them in our test sets,
+   and the mean square of each linear layer's inputs was kept.
+3. Each of the encoder's 265 linear layers (the MatMul layers and the
+   pointwise convolutions, rewritten as MatMul) was stored as ONNX
+   Runtime's symmetric 4-bit `MatMulNBits`, in blocks of 32 weights with
+   one scale each, rounded to bfloat16. Each block's scale is the one, of a
+   grid of clipping ratios and their least-squares refits, with the
+   smallest squared error weighted by the calibration statistics. The
+   activations are quantized to int8 per block at run time
+   (`accuracy_level` 4). The stored relative positional encoding was
+   replaced with the nodes that compute it; ONNX Runtime folds it back into
+   a constant at load.
+
+In our tests (35 sets: English, Google's SVQ, FLEURS in 25 languages and
+VoxPopuli), compared with `v1`'s int8 encoder, the word error rate pooled
+over English fell 0.52 points and over FLEURS in the other 24 languages
+3.36 (16.79 % to 13.43 %). Tools: onnx 1.22.0, onnxruntime 1.28.0, numpy.
+No retraining or fine-tuning was involved.
+
+### v17: Omnilingual ASR 300M CTC v2, int8 ONNX
+
+| Asset | Bytes | SHA-256 | License |
+|---|---|---|---|
+| `omnilingual-300m-ctc-v2-model.int8.onnx` | 365,841,453 | `e3042b2f3b3ef0af2211bf99d2b4bf94a21f5ac0e9898827e7dd6d003a860e91` | Apache-2.0 |
+| `omnilingual-300m-ctc-v2-tokens.txt` | 90,630 | `7d99997ef207ff14c2cfe825f2aa037528ea250113cc3c6392bfe49326884ba6` | Apache-2.0 |
+| `omnilingual-300m-ctc-v2-LICENSE` | 581 | `a70a523bafbb595c2844104feb313d204904dac91c3d186c05f22a10a71c7a94` | Apache-2.0 (the notice) |
+
+Meta's [Omnilingual ASR](https://github.com/facebookresearch/omnilingual-asr)
+300M CTC v2, as exported to int8 ONNX by the k2-fsa / sherpa-onnx project.
+Source: the `asr-models` release of
+[k2-fsa/sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models),
+`sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-v2-int8-2026-02-05.tar.bz2`
+(292,313,120 bytes, SHA-256
+`951b32409aade32bd525310bb39e9666773ba3fc611a39e817f620936d76c631`):
+`model.int8.onnx`, `tokens.txt` and `LICENSE`, unchanged. The archive's
+test recordings are not re-hosted.
+
+### v22: GigaAM v4 (RNN-T), int8 ONNX
+
+| Asset | Bytes | SHA-256 | License | Source |
+|---|---|---|---|---|
+| `gigaam-v4-rnnt-encoder.int8.onnx` | 240,076,304 | `a145051019e8a69590f84deba3c957aef3730ccdbead8024eb820610dcd15e89` | MIT | GigaAM-v4 |
+| `gigaam-v4-rnnt-decoder.int8.onnx` | 1,159,410 | `983746f279073a3da09d397564f64e08c09ad9939298f656cbe0340f711f3177` | MIT | GigaAM-v4 |
+| `gigaam-v4-rnnt-joiner.int8.onnx` | 696,278 | `a3746e1aa426631cd39a5ab48d4e297a966067d306889ff338d131ca1ce2b27e` | MIT | GigaAM-v4 |
+| `gigaam-v4-rnnt-tokens.txt` | 9,982 | `4af4f59269ff664ea6a55838b12fa0cb5e07bd5e019202b4d38b3fbc9275e923` | MIT | GigaAM-v4 vocabulary |
+
+[GigaAM-v4](https://huggingface.co/ai-sage/GigaAM-v4) is Sber's speech
+recognition model for Russian (and English): a Zapformer encoder with two
+RNN-T heads. Sber publishes it as PyTorch checkpoints and the
+[`gigaam`](https://github.com/salute-developers/GigaAM) package. These
+files are its `v4_rnnt` checkpoint with the `e2e` head (cased and
+punctuated), converted to the ONNX layout used by sherpa-onnx's offline
+NeMo transducer recognizer, which runs GigaAM models when the encoder's
+metadata says `is_giga_am`. After download the app stores them as
+`encoder.int8.onnx`, `decoder.int8.onnx`, `joiner.int8.onnx` and
+`tokens.txt`.
+
+How the files were made:
+
+1. Input: the `v4_rnnt` checkpoint (MD5
+   `af1027b4fa8b306c7aa1974e4b740fe0`, as the `gigaam` package pins it)
+   and its `e2e` tokenizer, downloaded from Sber's server as the package
+   does. Model card: Hugging Face commit
+   `180301a192bb45bc2b2ca122e0d4aab24ffe7a96`.
+2. The checkpoint was loaded with the `gigaam` package (PyTorch 2.9.1).
+   The encoder and the `e2e` head's decoder and joiner were exported to
+   fp32 ONNX in sherpa-onnx's NeMo transducer layout, following k2-fsa's
+   GigaAM export script, with the metadata sherpa-onnx reads.
+3. They were quantized with ONNX Runtime's `quantize_dynamic`
+   (onnxruntime 1.23): the encoder to QUInt8 per tensor, the decoder to
+   QInt8, the joiner to QInt8 per channel.
+4. `tokens.txt` is the head's SentencePiece vocabulary by id, written in
+   sherpa-onnx's format.
+
+No retraining or fine-tuning was involved.
+
+### v23: GigaAM Multilingual v2 (RNN-T), int8 ONNX
+
+| Asset | Bytes | SHA-256 | License | Source |
+|---|---|---|---|---|
+| `gigaam-multilingual-v2-rnnt-encoder.int8.onnx` | 2,975,800 | `5114ca00f92e86077edb812cc0f3f56ce02e17c2e266a8548183c8856fd32cf5` | MIT | GigaAM-Multilingual-v2 |
+| `gigaam-multilingual-v2-rnnt-encoder.kk.int8.onnx` | 2,975,800 | `66009907ff2323dd0d590c9a0897c52af56447078ce205dbdbb69f9c3458d886` | MIT | GigaAM-Multilingual-v2 |
+| `gigaam-multilingual-v2-rnnt-encoder.ky.int8.onnx` | 2,975,800 | `f7718d5aa5fe8b9c8f88642d20a7045ebfc3454d183e0d43c8a2cf4b80f3207d` | MIT | GigaAM-Multilingual-v2 |
+| `gigaam-multilingual-v2-rnnt-encoder.uz.int8.onnx` | 2,975,800 | `d665df954d0ae3cc996c07fbee0a2e90464d0bf4adf7349e9febce9ea7648b65` | MIT | GigaAM-Multilingual-v2 |
+| `gigaam-multilingual-v2-rnnt-encoder.be.int8.onnx` | 2,975,800 | `8210ae99512f4f2d3d373f818fa64aad0f76500013b2f276d0810d67e245e621` | MIT | GigaAM-Multilingual-v2 |
+| `gigaam-multilingual-v2-rnnt-encoder.tg.int8.onnx` | 2,975,800 | `465498298376a1db7eac75308c6ffd8351bd46297b39e8152777a5809cebed05` | MIT | GigaAM-Multilingual-v2 |
+| `gigaam-multilingual-v2-rnnt-encoder.az.int8.onnx` | 2,975,800 | `cf2204bfa9adcbb6d431abff144fe77a4c6d5a3a0561c003ed4b29d1052997ec` | MIT | GigaAM-Multilingual-v2 |
+| `gigaam-multilingual-v2-rnnt-encoder.hy.int8.onnx` | 2,975,800 | `4bac53787d01e39328c21e68b798863f9e189b3e426b723ae001f1bab5e8c87e` | MIT | GigaAM-Multilingual-v2 |
+| `gigaam-multilingual-v2-rnnt-encoder.ka.int8.onnx` | 2,975,800 | `7866683e69dcbef4ba82e2ed8d0c65b41c30f66227f80248a8330bf9ed37de27` | MIT | GigaAM-Multilingual-v2 |
+| `gigaam-multilingual-v2-rnnt-encoder.ru.int8.onnx` | 2,975,800 | `88a9cb94919f28399b49c641d771103c87673702c20b18536287e9b39f1781b6` | MIT | GigaAM-Multilingual-v2 |
+| `gigaam-multilingual-v2-rnnt-encoder.int8.weights` | 775,085,056 | `7388e251ab0f2ac7cd9f309ce35f3a050f7233b6bf68d3d9ca5eba1d296f2233` | MIT | GigaAM-Multilingual-v2 |
+| `gigaam-multilingual-v2-rnnt-decoder.int8.onnx` | 2,120,052 | `98bc2d2f0e2a303eb37ec1e1d4e3289dd4e7ec5bb61210a54b43ee8685ad0ed5` | MIT | GigaAM-Multilingual-v2 |
+| `gigaam-multilingual-v2-rnnt-joiner.int8.onnx` | 1,765,856 | `3eac418ce92bacd974da2c82ebff913d01a85a68de43147ea3b11c78ad0dbe22` | MIT | GigaAM-Multilingual-v2 |
+| `gigaam-multilingual-v2-rnnt-tokens.txt` | 40,401 | `0d6873073f5ba056dcd2ecd57654f27ff84c2474c7b399b6d39a9dfecdf533f1` | MIT | GigaAM-Multilingual-v2 vocabulary |
+
+[GigaAM-Multilingual-v2](https://huggingface.co/ai-sage/GigaAM-Multilingual-v2)
+is Sber's speech recognition model for 21 languages: a larger Zapformer
+encoder with two RNN-T heads, conditioned on a language vector. These files are its
+`multilingual_v2_rnnt` checkpoint (MD5
+`4c24acddcf2f81d512563067b40ca36d`; Hugging Face commit
+`c9d7aee4afe99fcc50064ac3ebab35d7db6fbc36`) converted as `v22`'s, with
+one difference: the encoder's weights are in one external data file,
+`encoder.int8.weights`, and it has several small graph files that read
+it. In `encoder.int8.onnx` the language vector is set to the model's
+"auto" slot; in each `encoder.<language>.int8.onnx` (Kazakh, Kyrgyz,
+Uzbek, Belarusian, Tajik, Azerbaijani, Armenian, Georgian, Russian) it is
+set to that language. The graphs are otherwise identical. After download
+the app stores the files under the names after
+`gigaam-multilingual-v2-rnnt-`; ONNX Runtime finds the weights file next
+to the graphs. No retraining or fine-tuning was involved.
+
+### v25: X-ASR zh-en, streaming 960 ms, int8 ONNX
+
+| Asset | Bytes | SHA-256 | License | Source |
+|---|---|---|---|---|
+| `xasr-zh-en-int8-streaming-960ms-encoder-960ms.onnx` | 154,891,398 | `ef5189e4971ef590ec38331d55319d7f9f4e92045840bbaaef28e6abbf2b7a13` | Apache-2.0 | X-ASR-zh-en |
+| `xasr-zh-en-int8-streaming-960ms-decoder-960ms.onnx` | 10,524,352 | `e8cc7b0f3ab24e28d6cd02be76d06d5a396236202654ab1802547b25445fa1af` | Apache-2.0 | X-ASR-zh-en |
+| `xasr-zh-en-int8-streaming-960ms-joiner-960ms.onnx` | 2,581,422 | `c0815405d1721f5b4e54998d1d12fb1bb3543639d830ce350edbc00c930b61f8` | Apache-2.0 | X-ASR-zh-en |
+| `xasr-zh-en-int8-streaming-960ms-tokens.txt` | 58,806 | `b818a60878b9aae978cbb8ad594acbd403d76d1af2e31ef4197c84e2dbdba27c` | Apache-2.0 | X-ASR-zh-en |
+
+[X-ASR-zh-en](https://huggingface.co/GilgameshWind/X-ASR-zh-en) is the
+[X-ASR](https://github.com/Gilgamesh-J/X-ASR) project's streaming speech
+recognition model for Chinese and English: a cache-aware Zipformer2
+transducer trained with k2-fsa's icefall. Its authors publish fp32 ONNX
+exports. These files are int8 copies of their streaming 960 ms export
+(`deployment/models/chunk-960ms-model/`, Hugging Face commit
+`689ff18c584d29910da37b6fe904db0c1489c9d1`), for sherpa-onnx's online
+transducer recognizer. After download the app stores them as
+`encoder-960ms.onnx`, `decoder-960ms.onnx`, `joiner-960ms.onnx` and
+`tokens.txt`.
+
+How the files were made: the encoder, decoder and joiner's MatMul
+weights were quantized to signed 8-bit with ONNX Runtime's
+`quantize_dynamic`, as icefall quantizes its own
+Zipformer exports. The model metadata sherpa-onnx reads (chunk size,
+cache shapes) is kept unchanged. `tokens.txt` is the authors' file,
+unchanged. No retraining or fine-tuning was involved.
 
 ## License
 
 | Release | License | Text |
 |---|---|---|
-| v1, v2, v3, v4, v9, v13, v14 | Creative Commons Attribution 4.0 International (CC BY 4.0) | [LICENSES/CC-BY-4.0.txt](LICENSES/CC-BY-4.0.txt) |
+| v1, v2, v3, v4, v9, v13, v14, v15 | Creative Commons Attribution 4.0 International (CC BY 4.0) | [LICENSES/CC-BY-4.0.txt](LICENSES/CC-BY-4.0.txt) |
 | v5, v10 | OpenMDW License Agreement, version 1.1 | [LICENSES/OpenMDW-1.1.txt](LICENSES/OpenMDW-1.1.txt) |
 | v6 | MIT License, Copyright (c) 2022 OpenAI | [LICENSES/MIT-openai-whisper.txt](LICENSES/MIT-openai-whisper.txt) |
-| v7, v8, v11 | Apache License 2.0 | [LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt) |
+| v7, v8, v11, v17, v25 | Apache License 2.0 | [LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt) |
+| v22, v23 | MIT License, Copyright (c) 2026 Giga | [LICENSES/MIT-gigaam.txt](LICENSES/MIT-gigaam.txt) |
 
 Attribution, copyright notices and the list of changes for each release
 are in [NOTICE](NOTICE).

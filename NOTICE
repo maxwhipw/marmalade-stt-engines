@@ -3,7 +3,7 @@ marmalade-stt-engines
 Each file in this repository's releases keeps its own license. This file
 gives the attribution and the changes for each one.
 
-Releases v2 to v8 re-host third-party files unchanged: each asset is
+Releases v2 to v8 and v17 re-host third-party files unchanged: each asset is
 byte-identical to the file named as its source, with the same SHA-256.
 The changes listed for them were made upstream, by the project that
 exported the model, not here.
@@ -11,8 +11,9 @@ exported the model, not here.
 Releases v9 to v11 hold the model files of v2, v5 and v8 converted here
 to ONNX Runtime's ORT format; their other files are unchanged.
 
-Releases v1 and v14 hold models converted here. Release v13 holds
-release v4's files, rearranged here.
+Releases v1, v14, v22, v23 and v25 hold models converted here. Release
+v13 holds release v4's files, rearranged here, and release v15 a 4-bit
+encoder for release v1's model.
 
 ------------------------------------------------------------------------
 
@@ -375,3 +376,116 @@ The conversion involved no retraining or fine-tuning.
 
 Provided as-is, without warranties of any kind. See Section 5 of the
 license.
+
+------------------------------------------------------------------------
+
+Parakeet Ultra, 4-bit encoder (release v15)
+
+  parakeet-ultra-encoder.q4.onnx
+
+Parakeet Ultra was created by Moondream (M87 Labs, Inc.):
+https://huggingface.co/moondream/parakeet-ultra (commit 73175eb7aeb0d82f1e2a6b53b3aabc10a90bcd0b).
+It is a post-trained version of NVIDIA's parakeet-tdt-0.6b-v3:
+https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3 (commit 541d1f99c6b0c3cd0b11a95167540bb8edefd82b).
+No copyright notice is supplied with either model.
+
+License: Creative Commons Attribution 4.0 International (CC BY 4.0).
+https://creativecommons.org/licenses/by/4.0/legalcode
+The full legal code is in LICENSES/CC-BY-4.0.txt.
+
+Modified, here: the changes listed for release v1 (above), up to the
+fp32 encoder. Its 265 linear layers were then quantized to 4 bits, in
+blocks of 32 weights, each block's scale chosen with calibration
+statistics from 200 speech recordings. Its relative positional table is
+computed at load instead of stored. The file is used with release v1's
+decoder, joiner and tokens, unchanged. The conversion involved no
+retraining or fine-tuning.
+
+Provided as-is, without warranties of any kind. See Section 5 of the
+license.
+
+------------------------------------------------------------------------
+
+Omnilingual ASR 300M CTC v2, int8 ONNX (release v17)
+
+  omnilingual-300m-ctc-v2-model.int8.onnx
+  omnilingual-300m-ctc-v2-tokens.txt
+  omnilingual-300m-ctc-v2-LICENSE
+
+Omnilingual ASR was created by Meta:
+https://github.com/facebookresearch/omnilingual-asr
+Copyright 2025 (c) Meta Platforms, Inc. and affiliates.
+
+License: Apache License 2.0. The text is in LICENSES/Apache-2.0.txt.
+omnilingual-300m-ctc-v2-LICENSE is Meta's license notice, as k2-fsa
+ships it with the files.
+
+Modified, upstream, by the k2-fsa / sherpa-onnx project (export script
+Copyright 2025 Xiaomi Corp., Apache-2.0,
+https://github.com/k2-fsa/sherpa-onnx/blob/master/scripts/omnilingual-asr/export-onnx.py):
+exported to ONNX (opset 14), metadata replaced, matrix multiplications
+quantized to int8 (dynamic, QUInt8), without retraining. Re-hosted here
+unchanged from k2-fsa's archive
+sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-v2-int8-2026-02-05.tar.bz2
+(https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models).
+
+------------------------------------------------------------------------
+
+GigaAM-v4, int8 ONNX (release v22)
+GigaAM-Multilingual-v2, int8 ONNX (release v23)
+
+  gigaam-v4-rnnt-encoder.int8.onnx
+  gigaam-v4-rnnt-decoder.int8.onnx
+  gigaam-v4-rnnt-joiner.int8.onnx
+  gigaam-v4-rnnt-tokens.txt
+  gigaam-multilingual-v2-rnnt-encoder.int8.onnx
+  gigaam-multilingual-v2-rnnt-encoder.<language>.int8.onnx
+    (kk, ky, uz, be, tg, az, hy, ka, ru)
+  gigaam-multilingual-v2-rnnt-encoder.int8.weights
+  gigaam-multilingual-v2-rnnt-decoder.int8.onnx
+  gigaam-multilingual-v2-rnnt-joiner.int8.onnx
+  gigaam-multilingual-v2-rnnt-tokens.txt
+
+GigaAM was created by Sber (salute-developers):
+https://github.com/salute-developers/GigaAM
+https://huggingface.co/ai-sage/GigaAM-v4 (commit 180301a192bb45bc2b2ca122e0d4aab24ffe7a96)
+https://huggingface.co/ai-sage/GigaAM-Multilingual-v2 (commit c9d7aee4afe99fcc50064ac3ebab35d7db6fbc36)
+Copyright (c) 2026 Giga
+
+License: MIT. The full text, with its copyright line, is in
+LICENSES/MIT-gigaam.txt.
+
+Modified, here: the RNN-T checkpoints (v4_rnnt, MD5
+af1027b4fa8b306c7aa1974e4b740fe0; multilingual_v2_rnnt, MD5
+4c24acddcf2f81d512563067b40ca36d) were exported to ONNX as an encoder and
+the e2e head's decoder and joiner, in sherpa-onnx's NeMo transducer
+layout, and their weights quantized to int8 with ONNX Runtime, without
+retraining. The tokens files are each head's SentencePiece vocabulary,
+written in sherpa-onnx's format. GigaAM-Multilingual-v2's
+encoder.<language>.int8.onnx files are copies of its encoder graph with
+the language vector set to one language; all of its encoder graphs read
+the weights from encoder.int8.weights.
+
+------------------------------------------------------------------------
+
+X-ASR-zh-en, streaming 960 ms, int8 ONNX (release v25)
+
+  xasr-zh-en-int8-streaming-960ms-encoder-960ms.onnx
+  xasr-zh-en-int8-streaming-960ms-decoder-960ms.onnx
+  xasr-zh-en-int8-streaming-960ms-joiner-960ms.onnx
+  xasr-zh-en-int8-streaming-960ms-tokens.txt
+
+X-ASR-zh-en was created by the X-ASR project (GilgameshWind,
+Gilgamesh-J):
+https://huggingface.co/GilgameshWind/X-ASR-zh-en (commit 689ff18c584d29910da37b6fe904db0c1489c9d1)
+https://github.com/Gilgamesh-J/X-ASR
+No copyright notice is supplied with the model.
+
+License: Apache License 2.0, as the model card states. The text is in
+LICENSES/Apache-2.0.txt.
+
+Modified, here: the authors' fp32 streaming 960 ms export
+(deployment/models/chunk-960ms-model/) had the weights of its matrix
+multiplications quantized to int8 with ONNX Runtime's dynamic
+quantization, its metadata kept, without retraining. The tokens file is
+the authors', unchanged.
