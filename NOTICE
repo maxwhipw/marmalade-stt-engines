@@ -11,9 +11,9 @@ exported the model, not here.
 Releases v9 to v11 hold the model files of v2, v5 and v8 converted here
 to ONNX Runtime's ORT format; their other files are unchanged.
 
-Releases v1, v14, v22, v23 and v25 hold models converted here. Release
-v13 holds release v4's files, rearranged here, and release v15 a 4-bit
-encoder for release v1's model.
+Releases v1, v14, v22, v23, v24 and v25 hold models converted here.
+Release v13 holds release v4's files, rearranged here, and release v15 a
+4-bit encoder for release v1's model.
 
 ------------------------------------------------------------------------
 
@@ -465,6 +465,30 @@ written in sherpa-onnx's format. GigaAM-Multilingual-v2's
 encoder.<language>.int8.onnx files are copies of its encoder graph with
 the language vector set to one language; all of its encoder graphs read
 the weights from encoder.int8.weights.
+
+------------------------------------------------------------------------
+
+Cohere Transcribe 2.0 Nano, 4/8-bit ONNX (release v24)
+
+  cohere-transcribe-2-nano-encoder.onnx
+  cohere-transcribe-2-nano-decoder.onnx
+  cohere-transcribe-2-nano-tokens.txt
+
+Cohere Transcribe 2.0 Nano was created by Cohere and Cohere Labs:
+https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano (commit 5c711e69110b7a9759876fe2e1ad4d831ab7bdc8)
+No copyright notice is supplied with the model.
+
+License: Apache License 2.0, as the model card states. The text is in
+LICENSES/Apache-2.0.txt.
+
+Modified, here: the checkpoint (model.safetensors) was exported to ONNX
+as an encoder and a decoder, with the decoder's cross-attention keys and
+values computed once in the encoder. The decoder's weights were
+quantized to 8 bits in blocks of 32 (weight-only), and the encoder's to
+4 bits in blocks of 32 with scales weighted by calibration statistics
+from 112 speech recordings, its 58 most sensitive layers to 8 bits. The
+tokens file is the model's vocabulary, written in sherpa-onnx's format.
+The conversion involved no retraining or fine-tuning.
 
 ------------------------------------------------------------------------
 

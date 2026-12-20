@@ -18,6 +18,7 @@ release `v17` re-hosts k2-fsa's int8 export of Meta's Omnilingual ASR
 unchanged. Releases `v22` and `v23` hold our own conversions of Sber's
 GigaAM-v4 and GigaAM-Multilingual-v2, and release `v25` our int8 copy of
 the X-ASR project's streaming X-ASR-zh-en.
+Release `v24` holds our own conversion of Cohere Transcribe 2.0 Nano.
 
 This repository has no single license. Each asset keeps its own license,
 listed below and in [NOTICE](NOTICE). License texts are in
@@ -481,6 +482,54 @@ the app stores the files under the names after
 `gigaam-multilingual-v2-rnnt-`; ONNX Runtime finds the weights file next
 to the graphs. No retraining or fine-tuning was involved.
 
+### v24: Cohere Transcribe 2.0 Nano, 4/8-bit ONNX
+
+| Asset | Bytes | SHA-256 | License | Source |
+|---|---|---|---|---|
+| `cohere-transcribe-2-nano-encoder.onnx` | 267,999,222 | `03ab166485e64e0a492bd69439e30df1064cbc71a87f298dee5a367dbc9d9893` | Apache-2.0 | Cohere Transcribe 2.0 Nano |
+| `cohere-transcribe-2-nano-decoder.onnx` | 152,201,422 | `037de299bc7f69d36ccefa0c01eb034f086478b4f6361d528113df91fdb5a7f6` | Apache-2.0 | Cohere Transcribe 2.0 Nano |
+| `cohere-transcribe-2-nano-tokens.txt` | 207,432 | `21ab6cd6f8e45f78021764f2e904e66434ff3a82508463a7f0a218eada320899` | Apache-2.0 | Cohere Transcribe 2.0 Nano vocabulary |
+
+[Cohere Transcribe 2.0 Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano)
+is Cohere's speech recognition model for 14 languages: a conformer
+encoder with a transformer decoder. Cohere publishes it as a Transformers
+checkpoint. These files are that checkpoint converted to ONNX, with a
+mixed 4/8-bit encoder and an 8-bit decoder, for sherpa-onnx's Cohere
+Transcribe recognizer. They need the app's sherpa-onnx patch 0013
+(Transcribe 2.0's prompt and front-end). After download the app stores
+them as `encoder.onnx`, `decoder.onnx` and `tokens.txt`.
+
+How the files were made:
+
+1. Input, checked by SHA-256: `CohereLabs/cohere-transcribe-2.0-nano`
+   `model.safetensors`, revision `5c711e69110b7a9759876fe2e1ad4d831ab7bdc8`,
+   SHA-256 `4b59b6cec716eb988ac7e2e519293d42c5ddd6c615f58914849508f6d2bedc14`.
+2. The model was exported to fp32 ONNX as an encoder and a decoder. The
+   encoder also computes every decoder layer's cross-attention keys and
+   values, once per utterance; the decoder takes those and its own
+   self-attention cache.
+3. The decoder's MatMul weights were stored as ONNX Runtime's
+   weight-only 8-bit `MatMulNBits`, in blocks of 32, its output
+   projection (LM head) included.
+4. Calibration statistics: the fp32 encoder was run over 112 FLEURS test
+   recordings, 8 in each of the model's 14 languages, none sharing a
+   sentence with our test sets, and the mean square of each linear
+   layer's inputs was kept.
+5. The encoder's linear layers were stored as symmetric `MatMulNBits` in
+   blocks of 32, with scales chosen as in `v15`'s step 3 (weighted by the
+   calibration statistics, rounded to bfloat16): 4-bit for 240 of its 298
+   layers, and 8-bit (round to nearest) for the 58 most sensitive ones
+   (the subsampling and output projections, the decoder's cross-attention
+   key and value projections, and the first and last two conformer
+   blocks).
+6. `tokens.txt` is the model's own vocabulary, written in sherpa-onnx's
+   format.
+
+In our tests (16 sets: FLEURS in all 14 languages, LibriSpeech
+test-clean and test-other), it was as accurate as the same conversion
+with an all-8-bit encoder on every set, in 420 instead of 568 MB.
+No retraining or fine-tuning was involved.
+
 ### v25: X-ASR zh-en, streaming 960 ms, int8 ONNX
 
 | Asset | Bytes | SHA-256 | License | Source |
@@ -515,7 +564,7 @@ unchanged. No retraining or fine-tuning was involved.
 | v1, v2, v3, v4, v9, v13, v14, v15 | Creative Commons Attribution 4.0 International (CC BY 4.0) | [LICENSES/CC-BY-4.0.txt](LICENSES/CC-BY-4.0.txt) |
 | v5, v10 | OpenMDW License Agreement, version 1.1 | [LICENSES/OpenMDW-1.1.txt](LICENSES/OpenMDW-1.1.txt) |
 | v6 | MIT License, Copyright (c) 2022 OpenAI | [LICENSES/MIT-openai-whisper.txt](LICENSES/MIT-openai-whisper.txt) |
-| v7, v8, v11, v17, v25 | Apache License 2.0 | [LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt) |
+| v7, v8, v11, v17, v24, v25 | Apache License 2.0 | [LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt) |
 | v22, v23 | MIT License, Copyright (c) 2026 Giga | [LICENSES/MIT-gigaam.txt](LICENSES/MIT-gigaam.txt) |
 
 Attribution, copyright notices and the list of changes for each release
