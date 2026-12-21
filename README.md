@@ -557,6 +557,21 @@ Zipformer exports. The model metadata sherpa-onnx reads (chunk size,
 cache shapes) is kept unchanged. `tokens.txt` is the authors' file,
 unchanged. No retraining or fine-tuning was involved.
 
+### v26: ufakzeka-kulak (Turkish), int8 ONNX
+
+| Asset | Bytes | SHA-256 | License |
+|---|---|---|---|
+| `kulak-tdt-encoder.int8.onnx` | 37,776,818 | `8b19aa33674fc55ef6a37f01569be19e1b7fed5057ec1bea483c19d3ef07e4ea` | Apache-2.0 |
+| `kulak-tdt-decoder.int8.onnx` | 3,955,864 | `ef9ae1cc76112970f959da1351b702436ace8a3c94e7631952ba54cb4c806919` | Apache-2.0 |
+| `kulak-tdt-joiner.int8.onnx` | 1,247,562 | `526499204410eb962dac609aed2140dbeff8d5f7e98037c187d735031ef80664` | Apache-2.0 |
+| `kulak-tdt-tokens.txt` | 10,138 | `af3092629f214e420ee9a4b563663227cd1998cdd23e1a08a41d489142499c03` | Apache-2.0 |
+
+ufak AI's [ufakzeka-kulak](https://huggingface.co/ufakai/ufakzeka-kulak), a Turkish FastConformer TDT,
+in ufak AI's own int8 sherpa-onnx export: `sherpa-onnx-tdt/` at commit
+`886194bb06f71460169cd741e1fd8ed515fd9d1c`, unchanged. Training-data credits: the repository's
+[ATTRIBUTION.md](https://huggingface.co/ufakai/ufakzeka-kulak/blob/886194bb06f71460169cd741e1fd8ed515fd9d1c/ATTRIBUTION.md)
+and NOTICE.
+
 ## License
 
 | Release | License | Text |
@@ -564,7 +579,7 @@ unchanged. No retraining or fine-tuning was involved.
 | v1, v2, v3, v4, v9, v13, v14, v15 | Creative Commons Attribution 4.0 International (CC BY 4.0) | [LICENSES/CC-BY-4.0.txt](LICENSES/CC-BY-4.0.txt) |
 | v5, v10 | OpenMDW License Agreement, version 1.1 | [LICENSES/OpenMDW-1.1.txt](LICENSES/OpenMDW-1.1.txt) |
 | v6 | MIT License, Copyright (c) 2022 OpenAI | [LICENSES/MIT-openai-whisper.txt](LICENSES/MIT-openai-whisper.txt) |
-| v7, v8, v11, v17, v24, v25 | Apache License 2.0 | [LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt) |
+| v7, v8, v11, v17, v24, v25, v26 | Apache License 2.0 | [LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt) |
 | v22, v23 | MIT License, Copyright (c) 2026 Giga | [LICENSES/MIT-gigaam.txt](LICENSES/MIT-gigaam.txt) |
 
 Attribution, copyright notices and the list of changes for each release
