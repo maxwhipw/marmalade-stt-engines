@@ -3,7 +3,7 @@ marmalade-stt-engines
 Each file in this repository's releases keeps its own license. This file
 gives the attribution and the changes for each one.
 
-Releases v2 to v8 and v17 re-host third-party files unchanged: each asset is
+Releases v2 to v8, v17 and v26 re-host third-party files unchanged: each asset is
 byte-identical to the file named as its source, with the same SHA-256.
 The changes listed for them were made upstream, by the project that
 exported the model, not here.
@@ -513,3 +513,33 @@ Modified, here: the authors' fp32 streaming 960 ms export
 multiplications quantized to int8 with ONNX Runtime's dynamic
 quantization, its metadata kept, without retraining. The tokens file is
 the authors', unchanged.
+
+------------------------------------------------------------------------
+
+ufakzeka-kulak, int8 ONNX (release v26)
+
+  kulak-tdt-encoder.int8.onnx
+  kulak-tdt-decoder.int8.onnx
+  kulak-tdt-joiner.int8.onnx
+  kulak-tdt-tokens.txt
+
+ufakzeka-kulak was created by ufak AI:
+https://huggingface.co/ufakai/ufakzeka-kulak (commit 886194bb06f71460169cd741e1fd8ed515fd9d1c)
+No copyright notice or NOTICE file is supplied with the model.
+
+License: Apache License 2.0. The text is in LICENSES/Apache-2.0.txt.
+
+Unchanged: ufak AI's own int8 sherpa-onnx export (sherpa-onnx-tdt/ at
+the commit above), re-hosted byte for byte.
+
+Trained on, as the source repository's ATTRIBUTION.md credits in full:
+Mozilla Common Voice Scripted Speech 27.0 and Spontaneous Speech 5.0
+Turkish (Common Voice contributors, CC0 1.0); antalia-voice-corpus
+(Antalia, Patientdesk.ai, CC BY 4.0); the Turkish Speech Corpus (TSC) by
+ISSAI, Nazarbayev University, train split (CC BY 4.0); YouTube
+recordings published under Creative Commons licences, through YODAS, the
+OWSM v4 data and YODAS v3 (ESPnet) and their original uploaders (CC BY
+3.0), cut along the spans of Alania Turkish Speech Style Captions
+(© 2026 PatientDesk AI, CC BY 4.0); MUSAN noise (CC BY 4.0) and the
+OpenSLR simulated room responses (Apache-2.0) for augmentation. Listing
+a source does not mean its authors endorse the model.
