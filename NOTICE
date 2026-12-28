@@ -1066,3 +1066,43 @@ https://www.ivrit.ai/en/the-license/).
 
 Provided as-is, without warranties of any kind. No endorsement by the
 authors is implied.
+
+------------------------------------------------------------------------
+
+Whisper large-v3-turbo, int8 ONNX, faster decoder (release v43)
+
+  whisper-turbo-turbo-encoder.stacked.int8.onnx
+  whisper-turbo-turbo-decoder.stacked.int8.onnx
+
+Whisper was created by OpenAI: https://github.com/openai/whisper
+Copyright (c) 2022 OpenAI
+
+License: MIT. The license, with this copyright notice, is in
+LICENSES/MIT-openai-whisper.txt.
+
+Modified, upstream: the changes listed for release v6 (above), by the
+k2-fsa / sherpa-onnx project.
+
+Modified, here: the graphs were rearranged so that the decoder's
+full-length caches are no longer copied at every step, and the encoder
+returns the cross-attention keys and values already split into attention
+heads. The weights are unchanged. They are used with release v6's
+tokens.
+
+------------------------------------------------------------------------
+
+GigaAM-Multilingual-v2, Tatar encoder graph (release v44)
+
+  gigaam-multilingual-v2-rnnt-encoder.tt.int8.onnx
+
+GigaAM was created by Sber (salute-developers):
+https://github.com/salute-developers/GigaAM
+https://huggingface.co/ai-sage/GigaAM-Multilingual-v2 (commit c9d7aee4afe99fcc50064ac3ebab35d7db6fbc36)
+Copyright (c) 2026 Giga
+
+License: MIT. The full text, with its copyright line, is in
+LICENSES/MIT-gigaam.txt.
+
+Modified, here: the changes listed for release v23 (above). This file is
+a copy of its encoder graph with the language vector set to Tatar; it
+reads the weights from release v23's encoder.int8.weights.

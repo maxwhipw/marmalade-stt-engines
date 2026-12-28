@@ -826,15 +826,48 @@ These are thewh1teagle's own int8 sherpa-onnx files, unchanged.
 
 Trained on audio from ivrit.ai (https://www.ivrit.ai, license: https://www.ivrit.ai/en/the-license/).
 
+### v43: Whisper large-v3-turbo, int8 ONNX, faster decoder
+
+| Asset | Bytes | SHA-256 | License | Source |
+|---|---|---|---|---|
+| `whisper-turbo-turbo-encoder.stacked.int8.onnx` | 674,735,358 | `ffe17cf9f6daa8c2dd91c723d93407302e7caa4f935b26d3c2f189c4a95aec5f` | MIT | `v6` |
+| `whisper-turbo-turbo-decoder.stacked.int8.onnx` | 360,873,230 | `e7d1382ed9357b54857a69eac533b48d96cb9a9a73efa234cd5d964bcc90229c` | MIT | `v6` |
+
+`v6`'s Whisper turbo with the decoder's caches arranged so that the
+full-length caches are no longer copied at every step. The decoder
+returns only the positions used so far, and the encoder returns the
+cross-attention keys and values already split into attention heads. No
+weight was changed. In our check, 465 clips (444 of speech in 10
+languages, 21 of noise) gave the same texts as `v6`'s files. The two
+files only work together, not with `v6`'s encoder or decoder; they are
+used with `v6`'s tokens. After download the app stores them under the
+names after `whisper-turbo-`.
+
+With Marmalade STT's `tools/asr-bench/turbo`: `python caches.py
+turbo-encoder.int8.onnx turbo-decoder.int8.onnx <output folder> --cross
+stacked`.
+
+### v44: GigaAM Multilingual v2 (RNN-T), Tatar encoder graph
+
+| Asset | Bytes | SHA-256 | License | Source |
+|---|---|---|---|---|
+| `gigaam-multilingual-v2-rnnt-encoder.tt.int8.onnx` | 2,975,800 | `576a6ef8dbd4ee69c7bc6202153737933a57558a94b15a4f644b8e811baea87f` | MIT | GigaAM-Multilingual-v2 |
+
+One more of `v23`'s small encoder graphs, with the language vector set
+to Tatar. It was made with `v23`'s files and reads the same weights
+file, `encoder.int8.weights`; it is used with `v23`'s weights, decoder,
+joiner and tokens. After download the app stores it as
+`encoder.tt.int8.onnx`.
+
 ## License
 
 | Release | License | Text |
 |---|---|---|
 | v1, v2, v3, v4, v9, v13, v14, v15, v28, v29 | Creative Commons Attribution 4.0 International (CC BY 4.0) | [LICENSES/CC-BY-4.0.txt](LICENSES/CC-BY-4.0.txt) |
 | v5, v10, v27 | OpenMDW License Agreement, version 1.1 | [LICENSES/OpenMDW-1.1.txt](LICENSES/OpenMDW-1.1.txt) |
-| v6 | MIT License, Copyright (c) 2022 OpenAI | [LICENSES/MIT-openai-whisper.txt](LICENSES/MIT-openai-whisper.txt) |
+| v6, v43 | MIT License, Copyright (c) 2022 OpenAI | [LICENSES/MIT-openai-whisper.txt](LICENSES/MIT-openai-whisper.txt) |
 | v7, v8, v11, v17, v24, v25, v26 | Apache License 2.0 | [LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt) |
-| v22, v23 | MIT License, Copyright (c) 2026 Giga | [LICENSES/MIT-gigaam.txt](LICENSES/MIT-gigaam.txt) |
+| v22, v23, v44 | MIT License, Copyright (c) 2026 Giga | [LICENSES/MIT-gigaam.txt](LICENSES/MIT-gigaam.txt) |
 | v30 | MIT License (the base model: Copyright (c) 2026 Giga) | [LICENSES/MIT-gigaam.txt](LICENSES/MIT-gigaam.txt) |
 | v31 | Apache License 2.0 | [LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt) |
 | v32 | Creative Commons Attribution 4.0 International (CC BY 4.0) | [LICENSES/CC-BY-4.0.txt](LICENSES/CC-BY-4.0.txt) |
