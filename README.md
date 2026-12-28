@@ -572,6 +572,56 @@ in ufak AI's own int8 sherpa-onnx export: `sherpa-onnx-tdt/` at commit
 [ATTRIBUTION.md](https://huggingface.co/ufakai/ufakzeka-kulak/blob/886194bb06f71460169cd741e1fd8ed515fd9d1c/ATTRIBUTION.md)
 and NOTICE.
 
+### v27: Nemotron 3.5 ASR Streaming 0.6B (1120 ms), 8-bit encoder in blocks
+
+| Asset | Bytes | SHA-256 | License | Source |
+|---|---|---|---|---|
+| `nemotron-3-5-streaming-1120ms-encoder.q8.onnx` | 636,213,538 | `eff2050636d0fc583bdc6baf6c0b22bae9b48268a30a7d5d4034a59f840eec53` | OpenMDW-1.1 | `v5`'s model, from its fp32 export |
+
+A more accurate encoder for `v5`'s Nemotron 3.5. It is used with `v5`'s decoder, joiner and tokens, which are
+unchanged. After download the app stores it as `encoder.q8.onnx`.
+
+How the file was made:
+
+1. Input: k2-fsa's fp32 export of the same model with the same 1120 ms chunk,
+   [`csukuangfj2/sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-1120ms-2026-06-11`](https://huggingface.co/csukuangfj2/sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-1120ms-2026-06-11)
+   at commit `1ecc0a04c7658b6be62b97051fd21f67421392e8` (`encoder.onnx` and `encoder.data`). Quantized with k2-fsa's
+   recipe, this export gives `v5`'s files byte for byte.
+2. Each linear layer (the MatMul layers and the pointwise convolutions, rewritten as MatMul) was stored as ONNX
+   Runtime's symmetric 8-bit `MatMulNBits`, in blocks of 128 weights with one scale each, where `v5` has one scale for
+   each whole weight matrix. The activations are quantized to int8 at run time (`accuracy_level` 4).
+3. The stored relative positional encoding was replaced with the nodes that compute it; ONNX Runtime folds it back
+   into a constant when it loads the file.
+
+With Marmalade STT's `tools/quant4`: `python quant4.py encoder.onnx encoder.q8.onnx --block 128 --eight '.'` (onnx
+1.22.0).
+
+### v28: Canary 180M Flash int8 ONNX, smaller encoder
+
+| Asset | Bytes | SHA-256 | License | Source |
+|---|---|---|---|---|
+| `canary-180m-flash-encoder.kv.pos.int8.onnx` | 120,711,842 | `337b1fdf01d70cc0ca42a3ec122005304bfafd59a72a62c514e24cb27fa1a12e` | CC-BY-4.0 | `v13` |
+
+`v13`'s encoder without its stored relative positional encoding (20 MB of fixed sines and cosines): the nodes that
+compute it are in the file instead, and ONNX Runtime folds them back into a constant when it loads the file. Every
+weight is `v13`'s. It is used with `v13`'s decoder and tokens. After download the app stores it as
+`encoder.kv.pos.int8.onnx`.
+
+With Marmalade STT's `tools/quant4`: `python pos_table.py encoder.kv.int8.onnx encoder.kv.pos.int8.onnx` (onnx
+1.22.0).
+
+### v29: Parakeet TDT_CTC 0.6B ja (Japanese) int8 ONNX, smaller model file
+
+| Asset | Bytes | SHA-256 | License | Source |
+|---|---|---|---|---|
+| `parakeet-ja-model.pos.int8.onnx` | 614,589,800 | `72bda01e72dd7f6b5ac951e229d3155d711ff3e1291c21f80c556a7621fc633e` | CC-BY-4.0 | `v3` |
+
+`v3`'s model file without its stored relative positional encoding (41 MB of fixed sines and cosines), made the way
+`v28` was. Every weight is `v3`'s. It is used with `v3`'s tokens. After download the app stores it as
+`model.pos.int8.onnx`.
+
+With Marmalade STT's `tools/quant4`: `python pos_table.py model.int8.onnx model.pos.int8.onnx` (onnx 1.22.0).
+
 ### v30: Urdu GigaAM (rights-clear), 4-bit ONNX
 
 | Asset | Bytes | SHA-256 |
@@ -780,8 +830,8 @@ Trained on audio from ivrit.ai (https://www.ivrit.ai, license: https://www.ivrit
 
 | Release | License | Text |
 |---|---|---|
-| v1, v2, v3, v4, v9, v13, v14, v15 | Creative Commons Attribution 4.0 International (CC BY 4.0) | [LICENSES/CC-BY-4.0.txt](LICENSES/CC-BY-4.0.txt) |
-| v5, v10 | OpenMDW License Agreement, version 1.1 | [LICENSES/OpenMDW-1.1.txt](LICENSES/OpenMDW-1.1.txt) |
+| v1, v2, v3, v4, v9, v13, v14, v15, v28, v29 | Creative Commons Attribution 4.0 International (CC BY 4.0) | [LICENSES/CC-BY-4.0.txt](LICENSES/CC-BY-4.0.txt) |
+| v5, v10, v27 | OpenMDW License Agreement, version 1.1 | [LICENSES/OpenMDW-1.1.txt](LICENSES/OpenMDW-1.1.txt) |
 | v6 | MIT License, Copyright (c) 2022 OpenAI | [LICENSES/MIT-openai-whisper.txt](LICENSES/MIT-openai-whisper.txt) |
 | v7, v8, v11, v17, v24, v25, v26 | Apache License 2.0 | [LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt) |
 | v22, v23 | MIT License, Copyright (c) 2026 Giga | [LICENSES/MIT-gigaam.txt](LICENSES/MIT-gigaam.txt) |

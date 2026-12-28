@@ -546,6 +546,76 @@ a source does not mean its authors endorse the model.
 
 ------------------------------------------------------------------------
 
+Nemotron 3.5 ASR Streaming 0.6B, 1120 ms chunk, 8-bit encoder in blocks (release v27)
+
+  nemotron-3-5-streaming-1120ms-encoder.q8.onnx
+
+nemotron-3.5-asr-streaming-0.6b was created by NVIDIA:
+https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b
+No copyright notice is supplied with the model.
+
+License: OpenMDW License Agreement, version 1.1.
+https://openmdw.ai/license/1-1/
+A copy of the agreement is in LICENSES/OpenMDW-1.1.txt.
+
+Modified, upstream: exported to ONNX (fp32, 1120 ms chunk) by the k2-fsa /
+sherpa-onnx project:
+https://huggingface.co/csukuangfj2/sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-1120ms-2026-06-11
+(commit 1ecc0a04c7658b6be62b97051fd21f67421392e8).
+
+Modified, here: the encoder's linear layers were quantized to 8 bits, in
+blocks of 128 weights, and its stored relative positional table was
+replaced with the operations that compute it, without retraining. It is
+used with release v5's decoder, joiner and tokens.
+
+------------------------------------------------------------------------
+
+Canary 180M Flash, int8 ONNX, smaller encoder (release v28)
+
+  canary-180m-flash-encoder.kv.pos.int8.onnx
+
+canary-180m-flash was created by NVIDIA:
+https://huggingface.co/nvidia/canary-180m-flash
+No copyright notice is supplied with the model.
+
+License: Creative Commons Attribution 4.0 International (CC BY 4.0).
+https://creativecommons.org/licenses/by/4.0/legalcode
+The full legal code is in LICENSES/CC-BY-4.0.txt.
+
+Modified, upstream and here: the changes listed for release v13 (above).
+Then, here: the encoder's stored relative positional table was replaced
+with the operations that compute it. The weights are unchanged. It is used
+with release v13's decoder and tokens.
+
+Provided as-is, without warranties of any kind. See Section 5 of the
+license.
+
+------------------------------------------------------------------------
+
+Parakeet TDT_CTC 0.6B ja (Japanese), int8 ONNX, smaller model file (release v29)
+
+  parakeet-ja-model.pos.int8.onnx
+
+parakeet-tdt_ctc-0.6b-ja was created by NVIDIA:
+https://huggingface.co/nvidia/parakeet-tdt_ctc-0.6b-ja
+No copyright notice is supplied with the model.
+
+License: Creative Commons Attribution 4.0 International (CC BY 4.0).
+https://creativecommons.org/licenses/by/4.0/legalcode
+The full legal code is in LICENSES/CC-BY-4.0.txt.
+
+Modified, upstream: the changes listed for release v3 (above), by the
+k2-fsa / sherpa-onnx project.
+
+Modified, here: the model file's stored relative positional table was
+replaced with the operations that compute it. The weights are unchanged.
+It is used with release v3's tokens.
+
+Provided as-is, without warranties of any kind. See Section 5 of the
+license.
+
+------------------------------------------------------------------------
+
 Urdu GigaAM (rights-clear), 4-bit ONNX (release v30)
 
   urdu-gigaam-model.q4.onnx
